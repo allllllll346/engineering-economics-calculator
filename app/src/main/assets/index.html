@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程经济学计算器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231C5A7A'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23F2F4F6' font-family='Georgia,serif'%3EE%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#16222D; --paper:#ECEFF1; --card:#FFFFFF; --line:#D3DAE0;
+  --blue:#1C5A7A; --blue-dark:#12435C; --amber:#A85F0C; --amber-bg:#FBF1E2;
+  --muted:#5F6E7A; --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper); color:var(--ink);
+  font:15px/1.6 "Noto Sans SC",system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;}
+
+/* ===== 顶部 ===== */
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px 0;}
+.hd{max-width:680px;margin:0 auto;}
+.brand{
+  font-family:"Noto Serif SC","Songti SC",Georgia,serif;
+  font-size:21px;font-weight:700;letter-spacing:.01em;margin:0;
+}
+.brand-sub{font-size:12.5px;color:var(--muted);margin:3px 0 12px;letter-spacing:.02em;}
+.tabs{display:flex;gap:0;margin:0 0 -1px;}
+.tab{
+  appearance:none;background:none;border:none;border-bottom:2px solid transparent;
+  padding:10px 16px 9px;font-size:14.5px;color:var(--muted);cursor:pointer;min-height:44px;
+}
+.tab[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue);font-weight:600;}
+
+/* ===== 主体 ===== */
+main{max-width:680px;margin:0 auto;padding:18px 16px 40px;}
+section[hidden]{display:none;}
+
+.lbl{display:block;font-size:12.5px;color:var(--muted);margin:0 0 6px;letter-spacing:.03em;}
+textarea#expr{
+  width:100%;min-height:112px;padding:12px 13px;resize:vertical;
+  font-family:var(--mono);font-size:17px;line-height:1.7;color:var(--ink);
+  background:var(--card);border:1px solid var(--line);border-radius:3px;
+  outline:none;
+}
+textarea#expr:focus{border-color:var(--blue);}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.65;}
+
+/* 系数快捷条 */
+.chips{
+  display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px;
+  scrollbar-width:none;
+}
+.chips::-webkit-scrollbar{display:none;}
+.chip{
+  flex:0 0 auto;min-height:44px;padding:8px 14px;font-family:var(--mono);font-size:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--blue-dark);cursor:pointer;
+}
+.chip:active{background:#E4EBEF;}
+
+/* 键盘 */
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px;}
+.key{
+  min-height:46px;font-family:var(--mono);font-size:17px;
+  background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);cursor:pointer;
+}
+.key:active{background:#E4EBEF;}
+.key.wide{grid-column:span 2;}
+
+/* 操作 */
+.actions{display:grid;grid-template-columns:1fr 96px;gap:8px;margin-top:14px;}
+.btn{
+  min-height:52px;border-radius:3px;border:1px solid var(--line);background:var(--card);
+  font-size:16px;cursor:pointer;
+}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;letter-spacing:.04em;}
+.btn.primary:active{background:var(--blue-dark);}
+
+/* 结果 */
+.result{margin-top:20px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:3px;padding:16px 15px;}
+.result .cap{font-size:12.5px;color:var(--muted);letter-spacing:.03em;margin:0 0 4px;}
+.result .val{
+  font-family:var(--mono);font-size:30px;font-weight:600;line-height:1.25;color:var(--blue-dark);
+  word-break:break-all;
+}
+.result .full{font-family:var(--mono);font-size:13px;color:var(--muted);margin:6px 0 0;word-break:break-all;}
+.result .norm{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);word-break:break-all;}
+.result .assign{font-family:var(--mono);font-size:13px;color:var(--ink);margin:8px 0 0;}
+.result .copy{margin-top:12px;}
+.result .copy button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:#F7F9FA;border-radius:3px;font-size:14px;cursor:pointer;}
+.err{margin-top:20px;background:var(--amber-bg);border:1px solid #E4C08A;border-left:none;border-radius:3px;padding:13px 15px;color:#7A440A;font-size:14px;line-height:1.6;}
+.err strong{display:block;font-size:13px;letter-spacing:.04em;margin-bottom:3px;color:var(--amber);}
+.empty{margin-top:20px;border:1px dashed var(--line);border-radius:3px;padding:18px 16px;color:var(--muted);font-size:14px;background:#F5F7F8;}
+
+/* 历史 */
+.hist{margin-top:26px;}
+.hist h2{font-size:13px;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:0 0 8px;}
+.hist ul{list-style:none;margin:0;padding:0;}
+.hist li{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.hist li:active{background:#E9EDF0;}
+.hist .e{font-family:var(--mono);font-size:13px;color:var(--ink);word-break:break-all;flex:1;min-width:0;}
+.hist .v{font-family:var(--mono);font-size:13.5px;color:var(--blue-dark);white-space:nowrap;}
+
+/* ===== 公式库 ===== */
+.grp{margin-bottom:26px;}
+.grp h2{
+  font-family:"Noto Serif SC","Songti SC",Georgia,serif;
+  font-size:16px;font-weight:700;margin:0 0 2px;color:var(--ink);
+}
+.grp .sub{font-size:12px;color:var(--muted);margin:0 0 10px;}
+.item{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);}
+.item .txt{flex:1;min-width:0;}
+.item .nm{font-size:14.5px;font-weight:600;}
+.item .fm{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-all;}
+.item button{
+  flex:0 0 auto;min-height:44px;min-width:64px;padding:0 14px;
+  border:1px solid var(--line);background:var(--card);border-radius:3px;font-size:13.5px;
+  color:var(--blue-dark);cursor:pointer;
+}
+.item button:active{background:#E4EBEF;}
+
+/* 系数速查 */
+.tool{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:16px 15px;margin-top:8px;}
+.tool h2{font-size:15px;margin:0 0 4px;font-family:"Noto Serif SC","Songti SC",Georgia,serif;}
+.tool p{font-size:12.5px;color:var(--muted);margin:0 0 12px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row2 input{
+  width:100%;min-height:46px;padding:0 12px;font-family:var(--mono);font-size:16px;
+  border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);outline:none;
+}
+.row2 input:focus{border-color:var(--blue);}
+table.fx{width:100%;border-collapse:collapse;margin-top:14px;table-layout:fixed;}
+table.fx.compact th,table.fx.compact td{font-size:12px;padding:9px 3px;}
+table.fx col.c1{width:26%;} table.fx col.c2{width:37%;} table.fx col.c3{width:37%;}
+table.fx th,table.fx td{border-bottom:1px solid var(--line);padding:9px 4px;font-size:13px;text-align:left;}
+table.fx th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.03em;}
+table.fx td.n{font-family:var(--mono);color:var(--ink);word-break:break-all;}
+table.fx td.v{font-family:var(--mono);color:var(--blue-dark);text-align:right;word-break:break-all;}
+
+/* 类别切换 */
+.clsrow{display:flex;flex-wrap:wrap;gap:6px;}
+.clschip{
+  min-height:44px;padding:8px 13px;font-family:var(--mono);font-size:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--blue-dark);cursor:pointer;
+}
+.clschip[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;}
+
+/* ===== 速查 ===== */
+.ref{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:15px 14px;margin-bottom:14px;}
+.ref h2{font-family:"Noto Serif SC","Songti SC",Georgia,serif;font-size:16px;font-weight:700;margin:0 0 3px;}
+.refsub,.refnote{font-size:12.5px;color:var(--muted);line-height:1.65;margin:0 0 10px;}
+.refnote{margin:10px 0 0;}
+.refcols{list-style:none;margin:0;padding:0;}
+.refcols li{display:flex;flex-direction:column;gap:1px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.refcols li:last-child{border-bottom:none;}
+.refcols li b{font-weight:600;}
+.refcols li span{font-size:13px;color:var(--blue-dark);font-family:var(--mono);}
+.reflist{list-style:none;margin:0;padding:0;}
+.reflist li{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.6;}
+.reflist li:last-child{border-bottom:none;}
+.reflist code{font-family:var(--mono);font-size:13px;color:var(--ink);background:#F4F7F8;padding:1px 5px;border-radius:2px;}
+.reflist span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;}
+.refnum{margin:0;padding-left:20px;font-size:13.5px;line-height:1.85;color:var(--ink);}
+.refnum li{padding:2px 0;}
+.ref-tb{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;}
+.ref-tb th,.ref-tb td{border-bottom:1px solid var(--line);padding:8px 4px;font-size:12.5px;text-align:left;}
+.ref-tb th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.02em;}
+.ref-tb td{font-family:var(--mono);}
+.ref-tb td:first-child{font-family:inherit;}
+.ref-tb th:first-child,.ref-tb td:first-child{width:52%;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <h1 class="brand">工程经济学计算器</h1>
+    <div class="brand-sub">写表达式，直接出结果 · 复利系数 / 效益成本 / MACRS 折旧 · 全程离线</div>
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-calc" role="tab" aria-selected="true" data-view="calc">计算</button>
+      <button class="tab" id="tab-lib" role="tab" aria-selected="false" data-view="lib">公式库</button>
+      <button class="tab" id="tab-ref" role="tab" aria-selected="false" data-view="ref">速查</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== 视图：计算 ===== -->
+  <section id="view-calc">
+    <label class="lbl" for="expr">表达式</label>
+    <textarea id="expr" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+      placeholder="3000*(F/A,6%,10)&#10;i=6%; n=10; F=3000*(F/A,i,n)"></textarea>
+    <p class="hint">支持 (P/A,6%,10)、PA(6%,10)、45400(P/F,15%,1)，数字与系数间可省乘号；也可用 i、n 等变量，多句用分号。<br>等比增长（每年涨 g）：<span style="font-family:var(--mono);">45000*(P/A1,5%,10%,10)</span>，三个参数依次是 g、i、n。<br>效益成本：<span style="font-family:var(--mono);">BC(效益, 投资+年费用现值)</span>、<span style="font-family:var(--mono);">PI(效益, 投资, 年费用现值)</span>、<span style="font-family:var(--mono);">DBC(Δ效益, Δ费用)</span>。<br>折旧：<span style="font-family:var(--mono);">SL(原值, 残值, 年限)</span>、<span style="font-family:var(--mono);">DDB(原值, 残值, 年限, 第几年)</span>、<span style="font-family:var(--mono);">MR(类别, 第几年)</span>、<span style="font-family:var(--mono);">MACRS(原值, 类别, 第几年)</span>、<span style="font-family:var(--mono);">RE1(原值, 寿命, 取得月)</span>。<br>反解方程：<span style="font-family:var(--mono);">solve(S, (180000-S)*(A/P,15%,10)+0.15*S = 33895)</span>；多个根（非常规项目常见）会全部列出，也可写 <span style="font-family:var(--mono);">solve(i, 方程, 0.15, 0.3)</span> 限定搜索区间。</p>
+
+    <div class="chips" id="chips">
+      <button class="chip" data-ins="(P/F,6%,10)">P/F</button>
+      <button class="chip" data-ins="(F/P,6%,10)">F/P</button>
+      <button class="chip" data-ins="(P/A,6%,10)">P/A</button>
+      <button class="chip" data-ins="(A/P,6%,10)">A/P</button>
+      <button class="chip" data-ins="(F/A,6%,10)">F/A</button>
+      <button class="chip" data-ins="(A/F,6%,10)">A/F</button>
+      <button class="chip" data-ins="(P/G,10%,5)">P/G</button>
+      <button class="chip" data-ins="(A/G,10%,5)">A/G</button>
+      <button class="chip" data-ins="(P/A1,5%,10%,10)">P/A1</button>
+      <button class="chip" data-ins="(F/A1,5%,10%,10)">F/A1</button>
+      <button class="chip" data-ins="BC(71.98, 19.09+18.32)">B/C</button>
+      <button class="chip" data-ins="PI(12000, 5000, 4000)">PI</button>
+      <button class="chip" data-ins="MACRS(200000, 7, 2)">MACRS</button>
+    </div>
+
+    <div class="keys" id="keys">
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key" data-k="/">÷</button>
+      <button class="key" data-k="^">^</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="*">×</button>
+      <button class="key" data-k="%">%</button>
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="-">−</button>
+      <button class="key" data-k="(">(</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key" data-k=".">.</button>
+      <button class="key" data-k=",">,</button>
+      <button class="key" data-k="+">+</button>
+      <button class="key" data-k=")">)</button>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="calcBtn">计算</button>
+      <button class="btn" id="clearBtn">清空</button>
+    </div>
+
+    <div id="resultBox">
+      <div class="empty">输入表达式后点「计算」，或按 Ctrl+Enter。</div>
+    </div>
+
+    <div class="hist" id="histWrap" hidden>
+      <h2>最近计算</h2>
+      <ul id="histList"></ul>
+    </div>
+  </section>
+
+  <!-- ===== 视图：公式库 ===== -->
+  <section id="view-lib" hidden>
+    <div id="libBody"></div>
+    <div class="tool">
+      <h2>系数速查</h2>
+      <p>输入利率与期数，八个复利系数一次列出（系数保留 4 位）。</p>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="fi">利率 i（%）</label>
+          <input id="fi" type="text" inputmode="decimal" value="6">
+        </div>
+        <div>
+          <label class="lbl" for="fn">期数 n</label>
+          <input id="fn" type="text" inputmode="numeric" value="10">
+        </div>
+      </div>
+      <table class="fx">
+        <colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>
+        <thead><tr><th>系数</th><th>含义</th><th style="text-align:right">数值</th></tr></thead>
+        <tbody id="fxBody"></tbody>
+      </table>
+    </div>
+
+    <div class="tool">
+      <h2>MACRS 折旧率表</h2>
+      <p>动产用半年惯例：第 1 期与最后一期各占半年，期数比寿命多一；不动产用月中惯例，按月计，总月数 = 寿命×12。</p>
+      <div class="clsrow" id="kindRow">
+        <button class="clschip" data-kind="pp" aria-selected="true">动产</button>
+        <button class="clschip" data-kind="re" aria-selected="false">不动产</button>
+      </div>
+
+      <div id="ppPane">
+        <div class="clsrow" id="clsRow" style="margin-top:10px;">
+          <button class="clschip" data-cls="3" aria-selected="false">3 年</button>
+          <button class="clschip" data-cls="5" aria-selected="false">5 年</button>
+          <button class="clschip" data-cls="7" aria-selected="true">7 年</button>
+          <button class="clschip" data-cls="10" aria-selected="false">10 年</button>
+          <button class="clschip" data-cls="15" aria-selected="false">15 年</button>
+          <button class="clschip" data-cls="20" aria-selected="false">20 年</button>
+        </div>
+        <div class="clsrow" id="facRow" style="margin-top:8px;">
+          <button class="clschip" data-fac="2" aria-selected="true">200% 余额递减</button>
+          <button class="clschip" data-fac="1.5" aria-selected="false">150% 余额递减</button>
+        </div>
+        <div class="row2" style="margin-top:12px;">
+          <div>
+            <label class="lbl" for="mbase">折旧基数</label>
+            <input id="mbase" type="text" inputmode="numeric" value="100000">
+          </div>
+          <div>
+            <label class="lbl" for="mpN">自定义年限 N</label>
+            <input id="mpN" type="text" inputmode="numeric" value="" placeholder="留空则用上面的类别">
+          </div>
+        </div>
+        <div class="row2" style="margin-top:10px;">
+          <div style="grid-column:1 / span 2;">
+            <label class="lbl" for="mcls">当前口径</label>
+            <input id="mcls" type="text" value="7 年类" readonly style="background:#F4F7F8;color:var(--muted);">
+          </div>
+        </div>
+        <table class="fx">
+          <colgroup>
+            <col style="width:30%"><col style="width:18%"><col style="width:20%"><col style="width:32%">
+          </colgroup>
+          <thead><tr><th>期</th><th>本年率</th><th>累计率</th><th style="text-align:right">折旧额</th></tr></thead>
+          <tbody id="macrsBody"></tbody>
+        </table>
+        <p class="refnote" style="font-size:12.5px;color:var(--muted);margin-top:10px;">3 / 5 / 7 / 10 年类用印刷表；其他年限（含 15、20 与自定义 N）按选定倍数余额递减转直线递推，与印刷表可能差 0.01。</p>
+      </div>
+
+      <div id="rePane" hidden>
+        <div class="clsrow" id="lifeRow" style="margin-top:10px;">
+          <button class="clschip" data-life="39" aria-selected="true">39 年 · 非住宅</button>
+          <button class="clschip" data-life="27.5" aria-selected="false">27.5 年 · 住宅</button>
+        </div>
+        <div class="row2" style="margin-top:12px;">
+          <div>
+            <label class="lbl" for="rebase">折旧基数</label>
+            <input id="rebase" type="text" inputmode="numeric" value="100000">
+          </div>
+          <div>
+            <label class="lbl" for="relife">寿命（年，可自定）</label>
+            <input id="relife" type="text" inputmode="numeric" value="39">
+          </div>
+        </div>
+        <div class="row2" style="margin-top:10px;">
+          <div>
+            <label class="lbl" for="remonth">投入月份 m（1–12）</label>
+            <input id="remonth" type="text" inputmode="numeric" value="1">
+          </div>
+          <div>
+            <label class="lbl" for="retot">总月数</label>
+            <input id="retot" type="text" readonly style="background:#F4F7F8;color:var(--muted);">
+          </div>
+        </div>
+        <table class="fx">
+          <colgroup>
+            <col style="width:24%"><col style="width:14%"><col style="width:22%"><col style="width:18%"><col style="width:22%">
+          </colgroup>
+          <thead><tr><th>年</th><th>月数</th><th>本年率</th><th>累计率</th><th style="text-align:right">折旧额</th></tr></thead>
+          <tbody id="reBody"></tbody>
+        </table>
+        <p class="refnote" style="font-size:12.5px;color:var(--muted);margin-top:10px;">首年 (12−m+0.5) 个月，末年是凑满总月数的零头；不动产只有直线，不存在余额递减。</p>
+      </div>
+    </div>
+
+    <div class="tool">
+      <h2>SL / DDB 百分率表</h2>
+      <p>会计口径整年起算，期数就是 N。SL 年率恒为 1/N；DDB 期初率 2/N，按账面价值递减，末年不跌破残值。</p>
+      <div class="row2">
+        <div>
+          <label class="lbl" for="sdB">原值 B</label>
+          <input id="sdB" type="text" inputmode="numeric" value="50000">
+        </div>
+        <div>
+          <label class="lbl" for="sdS">残值 S</label>
+          <input id="sdS" type="text" inputmode="numeric" value="4500">
+        </div>
+      </div>
+      <div class="row2" style="margin-top:10px;">
+        <div>
+          <label class="lbl" for="sdN">年限 N</label>
+          <input id="sdN" type="text" inputmode="numeric" value="5">
+        </div>
+        <div>
+          <label class="lbl" for="sdBase">基准率</label>
+          <input id="sdBase" type="text" readonly style="background:#F4F7F8;color:var(--muted);">
+        </div>
+      </div>
+        <table class="fx">
+          <colgroup>
+            <col style="width:14%"><col style="width:22%"><col style="width:18%"><col style="width:22%"><col style="width:24%">
+          </colgroup>
+          <thead><tr><th>年</th><th style="text-align:right">SL 额</th><th>DDB 率</th><th style="text-align:right">DDB 额</th><th style="text-align:right">期末 BV</th></tr></thead>
+          <tbody id="sdBody"></tbody>
+        </table>
+      <p class="refnote" style="font-size:12.5px;color:var(--muted);margin-top:10px;">DDB 率始终对「期初账面价值」计提，所以每年都是 2/N；末年触到残值时按剩余可折旧额封顶。题面要求转直线时，从 (BV−S)/剩余年数 超过当年 DDB 额那年起改用直线额。</p>
+    </div>
+  </section>
+
+  <!-- ===== 视图：速查 ===== -->
+  <section id="view-ref" hidden>
+
+    <div class="ref">
+      <h2>选式口诀</h2>
+      <p class="refsub">先定场景，再选指标，最后才动公式。</p>
+      <ul class="refcols">
+        <li><b>单一方案、寿命相同</b><span>NPW ≥ 0 接受</span></li>
+        <li><b>互斥、寿命相同（营利）</b><span>比 NPW，大者优</span></li>
+        <li><b>互斥、寿命相同（服务）</b><span>比费用现值，小者优</span></li>
+        <li><b>互斥、寿命不同</b><span>比 AE / AEC</span></li>
+        <li><b>无限寿命、周期重复</b><span>CE = PW ÷ [1 − (1+i)^−L]</span></li>
+        <li><b>自制 / 外购</b><span>单位成本 = AEC ÷ 年产量</span></li>
+        <li><b>临界产量</b><span>Q* = F ÷ (p − v)</span></li>
+      </ul>
+    </div>
+
+    <div class="ref">
+      <h2>第 6 章 · 收益率分析怎么选</h2>
+      <p class="refsub">IRR 只是 PW(i)=0 的零点，判的是一个点，不是一条曲线。</p>
+      <ul class="reflist">
+        <li><b>单方案</b><code>IRR ≥ MARR 即接受</code><span>与 NPW ≥ 0 等价</span></li>
+        <li><b>互斥方案</b><code>比 ΔIRR，ΔIRR ≥ MARR 时选投资大的</code><span>不能直接比 IRR 大小</span></li>
+        <li><b>ΔIRR 与 ΔPW 恒等</b><code>ΔIRR ≥ MARR ⟺ ΔPW(MARR) ≥ 0</code><span>先按投资从小到大排，再两两递推</span></li>
+        <li><b>非常规现金流</b><code>可能多解，先看 NPW 在 MARR 处的符号</code><span>多个根的 IRR 不能直接当判据</span></li>
+        <li><b>外部收益率 ERR</b><code>流出按 ERR 复利 = 流入按 MARR 再投</code><span>明确假定再投资收益率，比 IRR 稳健</span></li>
+      </ul>
+    </div>
+
+    <div class="ref">
+      <h2>第 7 章 · 效益成本比</h2>
+      <p class="refsub">比率只回答「单位成本换多少效益」，不回答「总共赚多少」。</p>
+      <ul class="reflist">
+        <li><b>两种口径</b><code>B/C = B/(I+C′)；PI = (B−C′)/I</code><span>同一组数据，两种口径的排序可能不同</span></li>
+        <li><b>独立方案（有预算约束）</b><code>按单位资金效率降序填，B/C 或 PI 都行</code><span>没有预算约束时不必比，可行就全选</span></li>
+        <li><b>互斥方案</b><code>比 PW 最大，或增量 ΔB/ΔC ≥ 1</code><span>绝不能按 B/C 大小直接选</span></li>
+        <li><b>增量分析</b><code>ΔB/ΔC > 1 时成本高的方案优</code><span>ΔC 必须为正，成本大的作被减数</span></li>
+        <li><b>效益不可货币化</b><code>改算 C/E = 费用现值 / 效果量</code><span>效果单位不同不能横向比，只能同一指标比</span></li>
+      </ul>
+    </div>
+
+    <div class="ref">
+      <h2>第 8 章 · 折旧口径判别</h2>
+      <p class="refsub">判的是「第 1 年怎么起算」，不是「用什么方法」。</p>
+      <ul class="reflist">
+        <li><b>会计法（SL / DDB / SOY / 工作量）</b><code>整年起算，期数 N</code><span>SL/SOY/工作量残值参与算额；DDB 残值只当刹车</span></li>
+        <li><b>MACRS 动产（3/5/7/10/15/20）</b><code>R1 = α×0.5，期数 N+1</code><span>残值视为 0，不进基数</span></li>
+        <li><b>MACRS 不动产（39 / 27.5）</b><code>首年 (12−m+0.5)/12，处置年 (m−0.5)/12</code><span>总月数 = 寿命×12，没有 N+1</span></li>
+        <li><b>题面已给率或写明「按整年」</b><code>照抄题面</code><span>题面优先于惯例</span></li>
+        <li><b>以旧换新</b><code>基数 = 标价 + (旧 BV − 折价)</code><span>未确认损失被递延进基数</span></li>
+        <li><b>处置损益</b><code>售价 − BV，正为收益、负为损失</code><span>BV 不是原值，别拿原值减售价</span></li>
+      </ul>
+    </div>
+
+    <div class="ref">
+      <h2>名义利率 → 实际利率</h2>
+      <ul class="reflist">
+        <li><b>实际年利率</b><code>i = (1+r/M)^M − 1</code></li>
+        <li><b>支付周期利率</b><code>i = (1+r/M)^C − 1，C = M/K</code></li>
+        <li><b>连续复利</b><code>i = EXP(r)−1；支付周期用 EXP(r/K)−1</code></li>
+        <li><b>支付期数</b><code>N = K × 年数</code></li>
+      </ul>
+      <table class="ref-tb">
+        <thead><tr><th>题干</th><th>M</th><th>K</th><th>C</th></tr></thead>
+        <tbody>
+          <tr><td>按年复利、按年支付</td><td>1</td><td>1</td><td>1</td></tr>
+          <tr><td>按月复利、按月支付</td><td>12</td><td>12</td><td>1</td></tr>
+          <tr><td>按月复利、按季支付</td><td>12</td><td>4</td><td>3</td></tr>
+          <tr><td>按日复利、按年支付</td><td>365</td><td>1</td><td>365</td></tr>
+          <tr><td>连续复利、按季支付</td><td>∞</td><td>4</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="refnote">只有 M = K 时 i = r/M 才成立；M ≠ K 必须先换算，N 也跟着变成支付期数。</p>
+    </div>
+
+    <div class="ref">
+      <h2>十六个最容易错的</h2>
+      <ol class="refnum">
+        <li>i 与 N 不同周期：年利率配年数，月利率配月数</li>
+        <li>期初/期末画反：年初 = 上一年的年末 = t=0,1,…</li>
+        <li>递延漏乘 (P/F,i,m)：第一笔在 t=4 就要空 3 期</li>
+        <li>(A/F) 与 (A/P) 混用：已知 F 用 A/F，已知 P 用 A/P</li>
+        <li>永续算终值：永续只有 P = A/i，终值不存在</li>
+        <li>梯度从第 2 期起，且别漏掉 A1(P/A,i,N)</li>
+        <li>M≠K 却拿 r/M 当支付周期利率</li>
+        <li>N 用了 M×年数，应该是 K×年数</li>
+        <li>寿命不同的方案直接比 NPW，应该比 AE</li>
+        <li>CR 漏残值，或漏残值的利息 i·S</li>
+        <li>MACRS 拿残值当减项：残值视为 0，基数不扣 S</li>
+        <li>半年惯例漏 0.5：动产首年末年都要 0.5，期数是 N+1</li>
+        <li>会计 DDB 加了半年：会计口径整年起算，没有 0.5</li>
+        <li>以旧换新拿标价当基数：基数 = 标价 + (旧 BV − 折价)</li>
+        <li>互斥方案按 B/C 大小选：比率不可加，必须 PW 或 ΔB/ΔC</li>
+        <li>拿折旧年限当分析期：那个 N 是税法寿命，不是项目寿命</li>
+      </ol>
+    </div>
+
+    <div class="ref">
+      <h2>数量级自查</h2>
+      <ul class="reflist">
+        <li><code>(1+i)^N ≈ 2</code><span>N ≈ 72 ÷ i(%)</span></li>
+        <li><code>(1+i)^N ≈ 3</code><span>N ≈ 114 ÷ i(%)</span></li>
+        <li><code>N → ∞</code><span>P/A → 1/i，A/P → i</span></li>
+        <li><code>i = 0</code><span>F/A = P/A = N，A/F = A/P = 1/N</span></li>
+      </ul>
+      <p class="refnote">算完先看量级：i=8%、N=9 时 F/P 应接近 2；若算出 3.5，说明 i 或 N 一定错了。</p>
+    </div>
+
+    <div class="ref">
+      <h2>解题五步</h2>
+      <ol class="refnum">
+        <li>读题：圈出「现在 / 每年 / 年初 / 年末 / 第几年 / 残值」</li>
+        <li>画图：时间轴 + 箭头 + 金额 + i + 单位</li>
+        <li>换算：r→i、年→N、期初→期末、递延→m</li>
+        <li>选式：整付 / 等额 / 梯度 / 混合，定基准时点</li>
+        <li>验算：量级、符号、72 法则、代回原式</li>
+      </ol>
+    </div>
+
+  </section>
+</main>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.EconEngine;
+  var $ = function (id) { return document.getElementById(id); };
+  var expr = $('expr');
+  var resultBox = $('resultBox');
+  var histWrap = $('histWrap');
+  var histList = $('histList');
+  var HKEY = 'econcalc.history.v1';
+
+  /* ---------- 视图切换 ---------- */
+  var tabs = [$('tab-calc'), $('tab-lib'), $('tab-ref')];
+  var views = { calc: $('view-calc'), lib: $('view-lib'), ref: $('view-ref') };
+  function showView(name) {
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-selected', t.getAttribute('data-view') === name ? 'true' : 'false');
+    });
+    for (var k in views) {
+      if (Object.prototype.hasOwnProperty.call(views, k)) views[k].hidden = (k !== name);
+    }
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { showView(t.getAttribute('data-view')); });
+  });
+
+  /* ---------- 插入文本 ---------- */
+  function insertAtCaret(text) {
+    var s = expr.selectionStart, e = expr.selectionEnd;
+    if (s == null) { expr.value += text; return; }
+    expr.value = expr.value.slice(0, s) + text + expr.value.slice(e);
+    var pos = s + text.length;
+    expr.setSelectionRange(pos, pos);
+    expr.focus();
+  }
+
+  $('chips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.chip');
+    if (!b) return;
+    insertAtCaret(b.getAttribute('data-ins'));
+  });
+
+  $('keys').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.key');
+    if (!b) return;
+    insertAtCaret(b.getAttribute('data-k'));
+  });
+
+  /* ---------- 结果渲染 ---------- */
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderError(msg) {
+    resultBox.innerHTML = '<div class="err"><strong>无法计算</strong>' + esc(msg) + '</div>';
+  }
+
+  function renderResult(r, raw) {
+    var assigns = r.statements.filter(function (s) { return s.type === 'assign'; });
+    var html = '';
+    html += '<div class="result">';
+    html += '<div class="cap">结果</div>';
+    html += '<div class="val">' + esc(E.fmt2(r.value)) + '</div>';
+    html += '<p class="full">全精度：' + esc(E.fmtFull(r.value)) + '</p>';
+    if (assigns.length) {
+      html += '<div class="assign">';
+      assigns.forEach(function (a) {
+        html += esc(a.name) + ' = ' + esc(E.fmtFull(a.value)) + '<br>';
+      });
+      html += '</div>';
+    }
+    if (r.normalized && r.normalized.replace(/\s/g, '') !== String(raw).replace(/\s/g, '')) {
+      html += '<p class="norm">解析为：' + esc(r.normalized) + '</p>';
+    }
+    html += '<div class="copy"><button id="copyBtn">复制结果</button></div>';
+    html += '</div>';
+    resultBox.innerHTML = html;
+
+    $('copyBtn').addEventListener('click', function () {
+      var txt = E.fmt2(r.value);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          $('copyBtn').textContent = '已复制';
+        }, function () { fallbackCopy(txt); });
+      } else {
+        fallbackCopy(txt);
+      }
+    });
+  }
+
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); $('copyBtn').textContent = '已复制'; } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- 历史 ---------- */
+  function loadHist() {
+    try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveHist(list) {
+    try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+  }
+  function pushHist(raw, val) {
+    var list = loadHist();
+    var item = { e: String(raw).replace(/\s+/g, ' ').slice(0, 80), v: E.fmt2(val) };
+    list = list.filter(function (x) { return x.e !== item.e; });
+    list.unshift(item);
+    saveHist(list);
+    renderHist();
+  }
+  function renderHist() {
+    var list = loadHist();
+    if (!list.length) { histWrap.hidden = true; return; }
+    histWrap.hidden = false;
+    histList.innerHTML = list.map(function (x, i) {
+      return '<li data-i="' + i + '"><span class="e">' + esc(x.e) + '</span><span class="v">' + esc(x.v) + '</span></li>';
+    }).join('');
+  }
+  histList.addEventListener('click', function (ev) {
+    var li = ev.target.closest('li');
+    if (!li) return;
+    var item = loadHist()[parseInt(li.getAttribute('data-i'), 10)];
+    if (!item) return;
+    expr.value = item.e;
+    doCalc();
+  });
+
+  /* ---------- 反解方程 ---------- */
+  // 顶层逗号切分（括号内的逗号不算）
+  function splitTop(s) {
+    var out = [], depth = 0, cur = '';
+    for (var k = 0; k < s.length; k++) {
+      var c = s.charAt(k);
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      if (c === ',' && depth === 0) { out.push(cur); cur = ''; }
+      else { cur += c; }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseSolveCall(text) {
+    // 先做全角转半角：普通表达式在引擎里会转，但 solve 的参数切分发生在之前，
+    // 不转的话中文逗号会把「未知数, 方程」粘成一个参数，报错信息还很误导
+    var s = String(text).trim()
+      .replace(/[，、]/g, ',')
+      .replace(/（/g, '(').replace(/）/g, ')')
+      .replace(/％/g, '%').replace(/＋/g, '+').replace(/－/g, '-')
+      .replace(/＊/g, '*').replace(/／/g, '/').replace(/＾/g, '^').replace(/＝/g, '=');
+    if (!/^solve\s*\(/i.test(s)) return null;
+    var start = s.indexOf('(');
+    var depth = 0, end = -1;
+    for (var k = start; k < s.length; k++) {
+      var c = s.charAt(k);
+      if (c === '(') depth++;
+      else if (c === ')') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) return { error: 'solve 的括号没有闭合' };
+    if (s.slice(end + 1).trim()) return { error: 'solve(...) 后面还有多余内容，反解请单独写一行' };
+
+    var parts = splitTop(s.slice(start + 1, end));
+    if (parts.length < 2) return { error: 'solve 需要「未知数, 方程」两个参数，中间用英文逗号隔开' };
+
+    var name = parts[0].trim();
+    if (!/^[A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*$/.test(name)) {
+      return { error: '第一个参数要写变量名，例如 solve(S, 方程)' };
+    }
+
+    var eq = parts[1].trim();
+    if (!eq) return { error: '方程不能为空' };
+    var eqText;
+    var mi = eq.indexOf('=');
+    if (mi >= 0) eqText = '(' + eq.slice(0, mi) + ')-(' + eq.slice(mi + 1) + ')';
+    else eqText = '(' + eq + ')';
+
+    var lo, hi;
+    if (parts.length >= 4) {
+      lo = Number(String(parts[2]).replace('%', ''));
+      hi = Number(String(parts[3]).replace('%', ''));
+      if (!isFinite(lo) || !isFinite(hi)) {
+        return { error: '区间要写两个数字，例如 solve(S, 方程, 0, 200000)' };
+      }
+    } else if (parts.length === 3) {
+      return { error: '给区间要同时写下界和上界，例如 solve(S, 方程, 0, 200000)' };
+    }
+
+    return { name: name, eq: eq, eqText: eqText, lo: lo, hi: hi };
+  }
+
+  function fmtResidual(v) {
+    if (!isFinite(v)) return String(v);
+    if (Math.abs(v) < 1e-9) return '≈ 0';
+    return String(Number(v.toPrecision(4)));
+  }
+
+  function pctText(v) {
+    var p = v * 100;
+    if (Math.abs(p - Math.round(p)) < 1e-6) return String(Math.round(p)) + '%';
+    return String(Number(p.toPrecision(6))) + '%';
+  }
+
+  function renderSolveResult(sc, r) {
+    var roots = (r.roots && r.roots.length) ? r.roots : [r.value];
+    var isRate = /^[iI]$/.test(sc.name);
+    var html = '<div class="result">';
+    html += '<div class="cap">反解 · 未知数 ' + esc(sc.name) +
+      (roots.length > 1 ? ' · 共 ' + roots.length + ' 个根' : '') + '</div>';
+
+    if (roots.length === 1) {
+      html += '<div class="val">' + esc(sc.name) + ' = ' + esc(E.fmt2(r.value)) +
+        (isRate ? '（' + pctText(r.value) + '）' : '') + '</div>';
+      html += '<p class="full">全精度：' + esc(E.fmtFull(r.value)) + '</p>';
+    } else {
+      roots.forEach(function (v, idx) {
+        html += '<p class="full">第 ' + (idx + 1) + ' 个根：' + esc(sc.name) + ' = <b>' + esc(E.fmt2(v)) + '</b>' +
+          (isRate ? '（' + pctText(v) + '）' : '') + '</p>';
+      });
+      html += '<p class="full">方程有多个根，每个都使方程成立；IRR 该用哪个要看 NPW 在 MARR 处的符号。</p>';
+    }
+
+    html += '<p class="norm">方程：' + esc(sc.eq) + '</p>';
+    html += '<p class="norm">回代残差：' + esc(fmtResidual(r.residual)) + '</p>';
+
+    if (roots.length === 1 && /^[nN]$/.test(sc.name)) {
+      var rn = Math.round(r.value);
+      var dev = Math.abs(r.value - rn);
+      if (dev < 1e-3) {
+        html += '<div class="assign">就是 ' + rn + ' 期；与整数差的 ' + Number(dev.toFixed(6)) +
+          ' 来自 4 位系数表舍入，不必纠结。</div>';
+      } else {
+        var loN = Math.floor(r.value), hiN = loN + 1;
+        html += '<div class="assign">期数要取整：' + loN + ' 期还差一点没到，第 ' + hiN +
+          ' 期才达到（约 ' + E.fmt2(r.value) + ' 年，选择题按第 ' + hiN + ' 年答）。</div>';
+      }
+    }
+    html += '<div class="copy"><button id="copyBtn">复制结果</button></div>';
+    html += '</div>';
+    resultBox.innerHTML = html;
+
+    var btn = $('copyBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var txt = roots.map(function (v, idx) {
+          return sc.name + (roots.length > 1 ? (idx + 1) : '') + ' = ' + E.fmt2(v);
+        }).join('；');
+        if (roots.length === 1 && /^[iI]$/.test(sc.name)) txt += '（' + pctText(roots[0]) + '）';
+        try { navigator.clipboard.writeText(txt); } catch (e) {}
+        btn.textContent = '已复制';
+      });
+    }
+  }
+
+  /* ---------- 计算 ---------- */
+  function doCalc() {
+    var raw = expr.value;
+    if (!raw || !raw.replace(/\s/g, '')) { renderError('请先输入表达式'); return; }
+
+    var sc = parseSolveCall(raw);
+    if (sc && sc.error) { renderError(sc.error); return; }
+    if (sc) {
+      var sr = E.solve(sc.name, sc.eqText, sc.lo, sc.hi);
+      if (!sr.ok) { renderError(sr.message); return; }
+      renderSolveResult(sc, sr);
+      pushHist(raw, sr.value);
+      return;
+    }
+
+    var r = E.evaluate(raw);
+    if (!r.ok) { renderError(r.message); return; }
+    renderResult(r, raw);
+    pushHist(raw, r.value);
+  }
+
+  $('calcBtn').addEventListener('click', doCalc);
+  $('clearBtn').addEventListener('click', function () {
+    expr.value = '';
+    resultBox.innerHTML = '<div class="empty">输入表达式后点「计算」，或按 Ctrl+Enter。</div>';
+    expr.focus();
+  });
+  expr.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); doCalc(); }
+  });
+
+  /* ---------- 公式库 ---------- */
+  var LIB = [
+    { ch: '第 2 章 · 资金时间价值', sub: '六个基本系数 + 等差 + 等比', items: [
+      { n: '一次支付终值', f: 'F = P(F/P, i, n) = P(1+i)^n', t: '1000*(F/P,6%,5)' },
+      { n: '一次支付现值', f: 'P = F(P/F, i, n) = F(1+i)^-n', t: '1000*(P/F,6%,5)' },
+      { n: '年金终值', f: 'F = A(F/A, i, n)', t: '3000*(F/A,6%,10)' },
+      { n: '偿债基金', f: 'A = F(A/F, i, n)', t: '30000*(A/F,6%,10)' },
+      { n: '年金现值', f: 'P = A(P/A, i, n)', t: '3000*(P/A,6%,10)' },
+      { n: '资本回收', f: 'A = P(A/P, i, n)', t: '30000*(A/P,6%,10)' },
+      { n: '等差系列现值', f: 'P = A(P/A,i,n) + G(P/G,i,n)', t: '10000*(P/A,10%,5)+1000*(P/G,10%,5)' },
+      { n: '等差系列年值', f: 'A = A1 + G(A/G,i,n)', t: '10000+1000*(A/G,10%,5)' },
+      { n: '等比序列现值', f: 'P = A1(P/A1, g, i, n)，i≠g；i=g 时为 A1·n/(1+i)', t: '45000*(P/A1,5%,10%,10)' },
+      { n: '等比序列终值', f: 'F = A1(F/A1, g, i, n)，i≠g；i=g 时为 A1·n(1+i)^(n-1)', t: '45000*(F/A1,5%,10%,10)' },
+      { n: '实际年利率', f: 'i = (1 + r/M)^M - 1', t: '(1+0.12/12)^12-1' },
+      { n: '连续复利实际利率', f: 'i = e^r - 1（EXP 为 e^x）', t: 'EXP(0.08)-1' }
+    ]},
+    { ch: '第 3 章 · 资金的管理', sub: '计息周期与支付周期不一致时', items: [
+      { n: '支付周期实际利率', f: 'i = (1 + r/M)^C - 1，C = M/K', t: '(1+0.12/12)^6-1' },
+      { n: '连续复利下的支付周期利率', f: 'i = e^(r/K) - 1', t: 'EXP(0.08/2)-1' },
+      { n: '等额偿还月供', f: 'A = P(A/P, i, n)', t: '80000*(A/P,0.5%,60)' },
+      { n: '贷款余额', f: 'B(t) = A(P/A, i, N-t)', t: '1546.62*(P/A,0.5%,40)' },
+      { n: '债券价格', f: 'P = 每期利息(P/A,i,n) + 面值(P/F,i,n)', t: '45*(P/A,3%,10)+1000*(P/F,3%,10)' }
+    ]},
+    { ch: '第 4 章 · 现值分析法', sub: '折到 t=0 再判断', items: [
+      { n: '净现值 NPW', f: 'NPW = Σ A(t)/(1+i)^t', t: '-1000-2000/(1.1)+3000/(1.1)^2+4500/(1.1)^3' },
+      { n: '净终值 FW', f: 'FW = NPW(1+i)^n', t: '4066.59*(F/P,10%,4)' },
+      { n: '资本化等值 CE', f: 'CE = A / i（永久项目）', t: '2000000/0.08' },
+      { n: '每 n 年一次支出的永续现值', f: 'P = F / [(1+i)^n - 1]', t: '40000/((1.1)^10-1)' },
+      { n: '回收期门槛', f: 'A(P/A,i,n) >= I，求最小 n', t: '5000*(P/A,15%,6)' }
+    ]},
+    { ch: '第 5 章 · 等额年值分析法', sub: '寿命不同直接比年值', items: [
+      { n: '资本回收成本 CR', f: 'CR = (I-S)(A/P,i,n) + iS', t: '(2200000-120000)*(A/P,12%,5)+0.12*120000' },
+      { n: '费用年值 AEC', f: 'AEC = CR + 年运营成本', t: '591412+26.3*120000' },
+      { n: '等额年值 AE', f: 'AE = NPW(A/P,i,n)', t: '50000*(A/P,10%,8)' },
+      { n: '盈亏平衡产量', f: 'Q* = F / (p - v)', t: '50000/(35-26.3)' }
+    ]},
+    { ch: '第 6 章 · 收益率分析法', sub: 'IRR 反解、增量分析、外部收益率', items: [
+      { n: '内部收益率 IRR', f: '解 NPW(i) = 0，用 solve 反解 i', t: 'solve(i, 1000*(P/A,i,5)-4000, 0.01, 0.5)' },
+      { n: '增量内部收益率 ΔIRR', f: '解 ΔNPW(i) = 0，再与 MARR 比', t: 'solve(i, (2000-1500)*(P/A,i,5)-(8000-6000), 0.01, 0.5)' },
+      { n: '外部收益率 ERR', f: '流出按 ERR 复利 = 流入按 MARR 复利', t: 'solve(r, 8000*(F/P,r,5)-2500*(F/A,10%,5), 0.01, 0.5)' },
+      { n: '简易回收期', f: 'n = 投资 / 年净收益', t: '20000/5000' },
+      { n: '动态回收期', f: '解 A(P/A,i,n) = 投资', t: 'solve(n, 5000*(P/A,10%,n)-20000, 0, 20)' },
+      { n: '多根判定（非常规现金流）', f: '先看 NPW 在 MARR 处的符号，再决定取哪个根', t: 'solve(i, -1000+2500/(1+i)-1600/(1+i)^2, 0, 0.5)' }
+    ]},
+    { ch: '第 7 章 · 效益成本分析法', sub: 'B/C、PI、增量分析、费用—效果比', items: [
+      { n: '效益费用比 B/C', f: 'B/C = 效益现值 / (投资 + 年费用现值)', t: 'BC(71.98, 19.09+18.32)' },
+      { n: '获利指数 PI', f: 'PI = (B − C′)/I', t: 'PI(12000, 5000, 4000)' },
+      { n: '增量效益费用比 ΔB/ΔC', f: 'ΔB/ΔC > 1 时成本高的方案优', t: 'DBC(21000-12000, (14000+1000)-(5000+4000))' },
+      { n: '费用—效果比 C/E', f: 'C/E = 费用现值 / 效果量', t: 'CER(2000000, 80000)' },
+      { n: '两方案比 PW（互斥首选）', f: 'NPW = (B − C′)(P/A,i,n) − I', t: '(35000-8000)*(P/A,10%,10)-20000' }
+    ]},
+    { ch: '第 8 章 · 折旧', sub: '直线 / 双倍余额 / MACRS / 不动产月中 / 以旧换新', items: [
+      { n: '直线法年折旧', f: 'D = (B − S)/N', t: 'SL(50000, 4500, 5)' },
+      { n: '直线法账面价值', f: 'BV_t = S + (N − t)·D', t: 'BVSL(50000, 4500, 5, 2)' },
+      { n: '双倍余额递减年折旧', f: 'D_t = (2/N)·BV(t−1)，残值只当刹车', t: 'DDB(50000, 4500, 5, 2)' },
+      { n: '双倍余额递减账面价值', f: 'BV_t = B − ΣD', t: 'BVDB(50000, 4500, 5, 5)' },
+      { n: 'MACRS 年折旧率', f: 'R_t 查表，类别取 3/5/7/10/15/20', t: 'MR(7, 5)' },
+      { n: 'MACRS 年折旧额', f: 'D_t = B × R_t，残值视为 0', t: 'MACRS(200000, 7, 2)' },
+      { n: 'MACRS 累计折旧率', f: 'ΣR，用来算 BV', t: 'MSUM(7, 4)' },
+      { n: 'MACRS 处置损益', f: '损益 = 售价 − B(1 − ΣR)', t: 'GAIN(42000, 80000*(1-MSUM(5,3)/100))' },
+      { n: '不动产取得年折旧', f: 'D1 = B/life × (12 − m + 0.5)/12', t: 'RE1(200000, 39, 1)' },
+      { n: '不动产处置年折旧', f: 'D末 = B/life × (m − 0.5)/12', t: 'REN(80000, 27.5, 10)' },
+      { n: '以旧换新折旧基数', f: '基数 = 标价 + (旧 BV − 折价)', t: 'BASETR(200000, 36000, 21000)' }
+    ]}
+  ];
+
+  function renderLib() {
+    var html = '';
+    LIB.forEach(function (g) {
+      html += '<div class="grp"><h2>' + esc(g.ch) + '</h2><p class="sub">' + esc(g.sub) + '</p>';
+      g.items.forEach(function (it) {
+        html += '<div class="item"><div class="txt"><div class="nm">' + esc(it.n) +
+          '</div><div class="fm">' + esc(it.f) + '</div></div>' +
+          '<button data-t="' + esc(it.t) + '">插入</button></div>';
+      });
+      html += '</div>';
+    });
+    $('libBody').innerHTML = html;
+  }
+  renderLib();
+
+  $('libBody').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-t]');
+    if (!b) return;
+    showView('calc');
+    insertAtCaret(b.getAttribute('data-t'));
+  });
+
+  /* ---------- 系数速查 ---------- */
+  var FX = [
+    ['PF', '(P/F,i,n)'], ['FP', '(F/P,i,n)'], ['PA', '(P/A,i,n)'], ['AP', '(A/P,i,n)'],
+    ['FA', '(F/A,i,n)'], ['AF', '(A/F,i,n)'], ['PG', '(P/G,i,n)'], ['AG', '(A/G,i,n)']
+  ];
+  function calcFx() {
+    var i = parseFloat(($('fi').value || '').replace('%', ''));
+    var n = parseFloat($('fn').value || '');
+    if (!isFinite(i) || !isFinite(n) || n <= 0) {
+      $('fxBody').innerHTML = '<tr><td colspan="3" style="color:#A85F0C">请输入有效利率与期数</td></tr>';
+      return;
+    }
+    var f = E.factors(i / 100, n);
+    $('fxBody').innerHTML = FX.map(function (p) {
+      return '<tr><td class="n">' + p[1] + '</td><td>' + E.FUNC_DESC[p[0]].replace(/[（(].*$/, '') +
+        '</td><td class="v">' + E.fmt4(f[p[0]]) + '</td></tr>';
+    }).join('');
+  }
+  $('fi').addEventListener('input', calcFx);
+  $('fn').addEventListener('input', calcFx);
+  calcFx();
+
+  /* ---------- MACRS 率表（动产 / 不动产 / 自定义年限） ---------- */
+  var curCls = 7;
+  var curFac = 2;
+  var curKind = 'pp';
+  var curLife = 39;
+  var clsChips = document.querySelectorAll('#clsRow .clschip');
+
+  function parseNum(id, fallback) {
+    var v = parseFloat(String($(id).value).replace(/[,\s]/g, ''));
+    return isFinite(v) ? v : fallback;
+  }
+
+  function fmtMon(v) {
+    return (Math.abs(v - Math.round(v)) < 1e-9) ? String(Math.round(v)) : String(Number(v.toFixed(4)));
+  }
+
+  function renderMacrs() {
+    var body = $('macrsBody');
+    if (!body) return;
+    var custom = parseInt(String($('mpN').value).trim(), 10);
+    var useCustom = isFinite(custom) && custom >= 1;
+    var N = useCustom ? custom : curCls;
+    if (N > 50) N = 50;
+    var rates = useCustom ? E.macrsN(N, curFac) : E.macrs(curCls);
+    if (!rates) {
+      body.innerHTML = '<tr><td colspan="4" style="color:#A85F0C">该年限算不出来，检查 N 是否在 1–50</td></tr>';
+      return;
+    }
+    var base = parseNum('mbase', NaN);
+    var cum = 0;
+    body.innerHTML = rates.map(function (r, k) {
+      cum += r;
+      var half = (k === 0 || k === rates.length - 1);
+      var amount = (isFinite(base) && base > 0) ? E.fmt2(base * r / 100) : '—';
+      return '<tr><td>' + '第 ' + (k + 1) + ' 年' + (half ? '（半年）' : '') + '</td>' +
+        '<td class="v">' + r.toFixed(2) + '%</td>' +
+        '<td class="v">' + cum.toFixed(2) + '%</td>' +
+        '<td class="v">' + amount + '</td></tr>';
+    }).join('');
+    $('mcls').value = (useCustom ? '自定义 N = ' + N : N + ' 年类') + ' · ' +
+      (Math.abs(curFac - 1.5) < 1e-9 ? '150%' : '200%') + ' · 共 ' + rates.length + ' 期';
+    Array.prototype.forEach.call(clsChips, function (b) {
+      b.setAttribute('aria-selected', (!useCustom && b.getAttribute('data-cls') === String(curCls)) ? 'true' : 'false');
+    });
+  }
+
+  function renderRe() {
+    var body = $('reBody');
+    if (!body) return;
+    var life = parseNum('relife', 39);
+    if (!(life > 0)) life = 39;
+    if (life > 100) life = 100;
+    var m = Math.round(parseNum('remonth', 1));
+    if (m < 1) m = 1;
+    if (m > 12) m = 12;
+    var base = parseNum('rebase', 0);
+    var yr = 1 / life;
+    var total = life * 12;
+    $('retot').value = fmtMon(total) + ' 个月';
+    var first = 12 - m + 0.5;
+    if (first > total) first = total;
+    var rows = [{ y: 1, mon: first, tag: '首' }];
+    var left = total - first;
+    var y = 2;
+    while (left > 1e-9) {
+      var mm = left >= 12 ? 12 : left;
+      rows.push({ y: y, mon: mm, tag: '' });
+      left -= mm;
+      y++;
+    }
+    if (rows.length > 1) { rows[0].tag = '首'; rows[rows.length - 1].tag = '末'; }
+    var cum = 0;
+    body.innerHTML = rows.map(function (r) {
+      var rate = yr * (r.mon / 12) * 100;
+      cum += rate;
+      var amt = base > 0 ? E.fmt2(base * rate / 100) : '—';
+      return '<tr><td>第 ' + r.y + ' 年' + (r.tag ? '（' + r.tag + '）' : '') + '</td>' +
+        '<td class="v">' + fmtMon(r.mon) + '</td>' +
+        '<td class="v">' + rate.toFixed(4) + '%</td>' +
+        '<td class="v">' + cum.toFixed(2) + '%</td>' +
+        '<td class="v">' + amt + '</td></tr>';
+    }).join('');
+  }
+
+  function renderSd() {
+    var body = $('sdBody');
+    if (!body) return;
+    var B = parseNum('sdB', 0);
+    var S = parseNum('sdS', 0);
+    var N = Math.round(parseNum('sdN', 5));
+    if (N < 1) N = 1;
+    if (N > 50) N = 50;
+    if (S < 0) S = 0;
+    if (S > B) S = B;
+    var dep = (B - S) / N;
+    var slRate = 100 / N;
+    $('sdBase').value = 'SL ' + slRate.toFixed(2) + '%　/　DDB ' + (200 / N).toFixed(2) + '%';
+    var bv = B;
+    var rows = [];
+    for (var t = 1; t <= N; t++) {
+      var d = bv * (2 / N);
+      var cap = bv - S;
+      if (d > cap) d = cap;
+      if (d < 0) d = 0;
+      var rate = bv > 1e-9 ? (d / bv) * 100 : 0;
+      bv -= d;
+      rows.push({ t: t, rate: rate, d: d, bv: bv });
+    }
+    body.innerHTML = rows.map(function (r) {
+      return '<tr><td>' + r.t + '</td>' +
+        '<td class="v">' + E.fmt2(dep) + '</td>' +
+        '<td class="v">' + r.rate.toFixed(2) + '%</td>' +
+        '<td class="v">' + E.fmt2(r.d) + '</td>' +
+        '<td class="v">' + E.fmt2(r.bv) + '</td></tr>';
+    }).join('');
+  }
+
+  function syncLife() {
+    var life = parseNum('relife', 39);
+    Array.prototype.forEach.call(document.querySelectorAll('#lifeRow .clschip'), function (x) {
+      x.setAttribute('aria-selected', Math.abs(parseFloat(x.getAttribute('data-life')) - life) < 1e-9 ? 'true' : 'false');
+    });
+  }
+
+  if ($('clsRow')) {
+    $('clsRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.clschip');
+      if (!b) return;
+      curCls = parseInt(b.getAttribute('data-cls'), 10);
+      $('mpN').value = '';
+      renderMacrs();
+    });
+  }
+  if ($('facRow')) {
+    $('facRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.clschip');
+      if (!b) return;
+      curFac = parseFloat(b.getAttribute('data-fac'));
+      Array.prototype.forEach.call(document.querySelectorAll('#facRow .clschip'), function (x) {
+        x.setAttribute('aria-selected', x === b ? 'true' : 'false');
+      });
+      renderMacrs();
+    });
+  }
+  if ($('kindRow')) {
+    $('kindRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.clschip');
+      if (!b) return;
+      curKind = b.getAttribute('data-kind');
+      $('ppPane').hidden = curKind !== 'pp';
+      $('rePane').hidden = curKind !== 're';
+      Array.prototype.forEach.call(document.querySelectorAll('#kindRow .clschip'), function (x) {
+        x.setAttribute('aria-selected', x.getAttribute('data-kind') === curKind ? 'true' : 'false');
+      });
+    });
+  }
+  if ($('lifeRow')) {
+    $('lifeRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.clschip');
+      if (!b) return;
+      $('relife').value = b.getAttribute('data-life');
+      syncLife();
+      renderRe();
+    });
+  }
+  if ($('mpN')) $('mpN').addEventListener('input', renderMacrs);
+  if ($('mbase')) $('mbase').addEventListener('input', renderMacrs);
+  ['relife', 'remonth', 'rebase'].forEach(function (id) {
+    if ($(id)) $(id).addEventListener('input', function () { if (id === 'relife') syncLife(); renderRe(); });
+  });
+  ['sdB', 'sdS', 'sdN'].forEach(function (id) {
+    if ($(id)) $(id).addEventListener('input', renderSd);
+  });
+  renderMacrs();
+  renderRe();
+  renderSd();
+
+  renderHist();
+  showView('calc');
+})();
+</script>
+</body>
+</html>
