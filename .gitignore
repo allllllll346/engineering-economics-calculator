@@ -1,0 +1,29 @@
+# Gradle / Android Studio
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 编译产物
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# 源码压缩包与安装包（如需分发请走 GitHub Releases）
+*.zip
+
+# 本地自动化测试的浏览器配置、缓存与截图
+_test/
+
+# 签名与密钥
+*.jks
+*.keystore
+*.p12
+key.properties
